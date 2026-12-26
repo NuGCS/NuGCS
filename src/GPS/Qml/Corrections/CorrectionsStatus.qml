@@ -54,7 +54,7 @@ QGCGroupBox {
         id: highLatencyWarning
         objectName: "correctionsHighLatencyWarning"
         visible: root._fresh && root.corrections.activeLinkHighLatency
-        text: qsTr("The active vehicle's primary link is marked High Latency. QGroundControl does not send corrections over this link.")
+        text: qsTr("The active vehicle's primary link is marked High Latency. NusantaraGCS does not send corrections over this link.")
         warning: true
     }
 

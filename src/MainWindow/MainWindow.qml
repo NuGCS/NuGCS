@@ -367,8 +367,12 @@ ApplicationWindow {
     FlyView {
         id:                     flyView
         objectName:             "mainView_fly"
-        anchors.fill:           parent
-        enabled:                !toolDrawer.visible
+        anchors.left:           parent.left
+        anchors.top:            parent.top
+        anchors.bottom:         parent.bottom
+        width:                  parent.width - (toolDrawer.split ? toolDrawer.width : 0)
+        clip:                   toolDrawer.split
+        enabled:                !toolDrawer.visible || toolDrawer.split
     }
 
     PlanView {
@@ -450,7 +454,14 @@ ApplicationWindow {
     Rectangle {
         id:             toolDrawer
         objectName:     "mainView_toolDrawer"
-        anchors.fill:   parent
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        readonly property bool canSplit: flyView.visible && parent.width >= 960
+        property bool splitRequested: QGroundControl.loadBoolGlobalSetting("NuGCSSplit", false)
+        readonly property bool split: visible && canSplit && splitRequested
+        width: split ? Math.round(parent.width * 0.60) : parent.width
+        clip: true
         visible:        false
         color:          qgcPal.window
 
@@ -477,6 +488,25 @@ ApplicationWindow {
             anchors.top:    parent.top
             height:         ScreenTools.toolbarHeight
             color:          qgcPal.toolbarBackground
+
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: ScreenTools.defaultFontPixelWidth
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                QGCButton {
+                    visible: toolDrawer.canSplit
+                    text: toolDrawer.split ? qsTr("Full width") : qsTr("Split view")
+                    onClicked: {
+                        toolDrawer.splitRequested = !toolDrawer.splitRequested
+                        QGroundControl.saveBoolGlobalSetting("NuGCSSplit", toolDrawer.splitRequested)
+                    }
+                }
+                QGCButton {
+                    text: qsTr("Close")
+                    onClicked: if (mainWindow.allowViewSwitch()) toolDrawer.visible = false
+                }
+            }
 
             RowLayout {
                 id:                 toolDrawerToolbarLayout

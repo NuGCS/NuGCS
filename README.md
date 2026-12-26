@@ -1,3 +1,28 @@
+# NusantaraGCS v1.0rc
+
+This independent fork of [QGroundControl](https://github.com/mavlink/qgroundcontrol) targets fixed-wing ArduPilot workflows. This Windows x64 release candidate is for simulator and bench testing only. It has not been validated for flight.
+
+## Getting started
+
+Download NusantaraGCS-v1.0rc-Windows-x64.zip and extract the entire archive. Keep the folders together and run bin\NusantaraGCS.exe. The package includes Qt 6.12.1 and GStreamer. Existing preferences may override the new defaults.
+
+## What to test
+
+- Check the flight mode buttons and HUD against simulator telemetry.
+- Try USB video, resize the picture-in-picture view and switch to split screen.
+- Review parameter descriptions, ranges and editing. Check the gyro and level calibration shortcuts on the setup panel.
+- Check outdoor colors, metric units, satellite maps and the lower position of information messages.
+
+Report the Windows version, firmware, display scaling, steps to reproduce and expected and actual results in the NuGCS fork. Redact personal information and location data from logs.
+
+Based on QGroundControl d21e80c9f. See LICENSE-APACHE, LICENSE-GPL and .github/COPYING.md for upstream licensing.
+
+[Download the Windows release candidate](https://github.com/NuGCS/NuGCS/releases/tag/v1.0rc)
+
+---
+
+## Upstream QGroundControl documentation
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/Dronecode/UX-Design/35d8148a8a0559cd4bcf50bfa2c94614983cce91/QGC/Branding/Deliverables/QGC_RGB_Logo_Horizontal_Positive_PREFERRED/QGC_RGB_Logo_Horizontal_Positive_PREFERRED.svg" alt="QGroundControl Logo" width="500">
 </p>

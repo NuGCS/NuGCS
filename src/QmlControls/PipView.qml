@@ -25,7 +25,8 @@ Item {
     property alias  _windowContentItem: window.contentItem
     property alias  _pipContentItem:    pipContent
     property bool   _isExpanded:        true
-    property real   _pipSize:           parent.width * 0.2
+    property real   sizeFraction: Number(QGroundControl.loadGlobalSetting("NuGCSPipWidth", "0.24")) || 0.24
+    readonly property real _pipSize: parent ? Math.max(1, Math.min(parent.width * Math.max(_minSize, Math.min(_maxSize, sizeFraction)), parent.height * 1.15)) : 1
     property real   _maxSize:           0.75                // Percentage of parent control size
     property real   _minSize:           0.10
     property bool   _componentComplete: false
@@ -120,34 +121,27 @@ Item {
         onClicked:      _swapPip()
     }
 
-    // MouseArea to drag in order to resize the PiP area
     MouseArea {
-        id:                 pipResize
-        anchors.fill:       pipResizeIcon
-        preventStealing:    true
-        cursorShape:        Qt.PointingHandCursor
-
-        property real initialX:     0
-        property real initialWidth: 0
-
-        onPressed: (mouse) => {
-            // Remove the anchor so the our mouse coordinates stay in the same original place for drag tracking
-            pipResize.anchors.fill = undefined
-            pipResize.initialX = mouse.x
-            pipResize.initialWidth = _root.width
+        id: pipResize
+        anchors.fill: pipResizeIcon
+        visible: _root._isExpanded
+        preventStealing: true
+        cursorShape: Qt.SizeBDiagCursor
+        property real initialX
+        property real initialWidth
+        onPressed: mouse => {
+            initialX = mapToItem(null, mouse.x, mouse.y).x
+            initialWidth = _root.width
         }
-
-        onReleased: pipResize.anchors.fill = pipResizeIcon
-
-        // Drag
-        onPositionChanged: (mouse) => {
-            if (pipResize.pressed) {
-                var parentWidth = _root.parent.width
-                var newWidth = pipResize.initialWidth + mouse.x - pipResize.initialX
-                if (newWidth < parentWidth * _maxSize && newWidth > parentWidth * _minSize) {
-                    _pipSize = newWidth
-                }
-            }
+        onPositionChanged: mouse => {
+            if (!pressed || _root.parent.width <= 0) return
+            const w = initialWidth + mapToItem(null, mouse.x, mouse.y).x - initialX
+            _root.sizeFraction = Math.max(_root._minSize, Math.min(_root._maxSize, w / _root.parent.width))
+        }
+        onReleased: QGroundControl.saveGlobalSetting("NuGCSPipWidth", String(_root.sizeFraction))
+        onDoubleClicked: {
+            _root.sizeFraction = 0.24
+            QGroundControl.saveGlobalSetting("NuGCSPipWidth", "0.24")
         }
     }
 
@@ -159,31 +153,12 @@ Item {
         mipmap:         true
         anchors.right:  parent.right
         anchors.top:    parent.top
-        visible:        _isExpanded && (ScreenTools.isMobile || pipMouseArea.containsMouse)
+        visible:        _isExpanded
         height:         ScreenTools.defaultFontPixelHeight * 2.5
         width:          ScreenTools.defaultFontPixelHeight * 2.5
         sourceSize.height:  height
     }
 
-    // Check min/max constraints on pip size when when parent is resized
-    Connections {
-        target: _root.parent
-
-        function onWidthChanged() {
-            if (!_componentComplete) {
-                // Wait until first time setup is done
-                return
-            }
-            var parentWidth = _root.parent.width
-            if (_root.width > parentWidth * _maxSize) {
-                _pipSize = parentWidth * _maxSize
-            } else if (_root.width < parentWidth * _minSize) {
-                _pipSize = parentWidth * _minSize
-            }
-        }
-    }
-
-    // Pip to Window
     Image {
         id:             popupPIP
         source:         "/qmlimages/PiP.svg"

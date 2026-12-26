@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 
 import QGroundControl
 import QGroundControl.Controls
 
 QGCPopupDialog {
+    preferLowerPosition: buttons === Dialog.Ok && !acceptFunction && !closeFunction
+
     property alias  text:           label.text
     property var    acceptFunction: null        // Mainly used by MainRootWindow.showMessage to specify accept function in call
     property var    closeFunction:  null

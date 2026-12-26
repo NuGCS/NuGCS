@@ -39,18 +39,18 @@ Item {
                 width:  leftPanelLayout.implicitWidth
                 height: parent.height
 
-                // Gradient background behind Q button and main status indicator
+                // Keep the live vehicle status colors when connected.
                 Rectangle {
                     id:         gradientBackground
                     height:     parent.height
                     width:      mainStatusLayout.width
-                    opacity:    qgcPal.windowTransparent.a
+                    opacity:    _activeVehicle ? qgcPal.windowTransparent.a : 1
 
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: _mainStatusBGColor }
-                        //GradientStop { position: qgcButton.x + qgcButton.width; color: _mainStatusBGColor }
-                        GradientStop { position: 1; color: qgcPal.window }
+                        GradientStop { position: 0; color: _activeVehicle ? _mainStatusBGColor : "#1D4999" }
+
+                        GradientStop { position: 1; color: _activeVehicle ? qgcPal.window : "#000000" }
                     }
                 }
 

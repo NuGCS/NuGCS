@@ -121,7 +121,7 @@ RowLayout {
         horizontalAlignment:    Text.AlignRight
         verticalAlignment:      Text.AlignVCenter
         text:                   mainStatusText()
-        color:                  qgcPal.textPrimary
+        color:                  _activeVehicle ? qgcPal.textPrimary : "white"
         font.pointSize:         ScreenTools.largeFontPointSize
 
         property string _commLostText:      qsTr("Comms Lost")

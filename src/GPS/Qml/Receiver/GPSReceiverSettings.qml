@@ -123,8 +123,8 @@ QGCGroupBox {
         comboBox.objectName: "rtkReceiverRole"
         comboBox.enabled: root._editable
         note: root.configuredBase
-              ? qsTr("QGroundControl configures a supported receiver as an RTK base station and forwards its RTCM corrections to vehicles.")
-              : qsTr("QGroundControl never configures this receiver. Enable NMEA, u-blox UBX or Septentrio SBF position output using the manufacturer's tool. Auto baud listens without sending any commands. No survey-in status is inferred.")
+              ? qsTr("NusantaraGCS configures a supported receiver as an RTK base station and forwards its RTCM corrections to vehicles.")
+              : qsTr("NusantaraGCS never configures this receiver. Enable NMEA, u-blox UBX or Septentrio SBF position output using the manufacturer's tool. Auto baud listens without sending any commands. No survey-in status is inferred.")
     }
 
     GPSFactSwitchField {

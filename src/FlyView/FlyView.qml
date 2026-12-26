@@ -1,5 +1,8 @@
 import QtQuick
 import QtQuick.Window
+import QtQuick.Controls as QC
+import QtQuick.Layouts
+import QGroundControl.FactControls
 
 import QGroundControl
 import QGroundControl.Controls
@@ -78,8 +81,9 @@ Item {
 
         FlyViewVideo {
             id:         videoControl
+            showHud:    _root.showOverlay
             pipView:    _pipView
-            topInset:   toolbar.height
+            topInset:   _root.panelInset
 
             // Held in full screen, so that the full screen button stays under the finger, also while the widgets it
             // hides change their size.
@@ -113,7 +117,7 @@ Item {
             anchors.left:           parent.left
             anchors.right:          guidedValueSlider.visible ? guidedValueSlider.left : parent.right
             anchors.margins:        _widgetMargin
-            anchors.topMargin:      toolbar.height + _widgetMargin
+            anchors.topMargin:      _root.panelInset + _widgetMargin
             z:                      _fullItemZorder + 2
             pipViewRect:            _pipView.visible ? Qt.rect(_pipView.x + _pipView.occupiedRect.x - x, _pipView.y + _pipView.occupiedRect.y - y, _pipView.occupiedRect.width, _pipView.occupiedRect.height) : Qt.rect(0, height, 0, 0)
             mapControl:             _mapControl
@@ -153,7 +157,7 @@ Item {
             anchors.right:      parent.right
             anchors.top:        parent.top
             anchors.bottom:     parent.bottom
-            anchors.topMargin:  toolbar.height
+            anchors.topMargin:  _root.panelInset
             z:                  QGroundControl.zOrderTopMost
             visible:            false
         }
@@ -176,6 +180,140 @@ Item {
                     viewer3DLoader.source = ""
                 }
             }
+        }
+    }
+
+    readonly property real panelInset: toolbar.height + (quickBar.visible ? quickBar.height : 0)
+    property bool showOverlay: QGroundControl.loadBoolGlobalSetting("NuGCSVideoHUD", true)
+
+    Rectangle {
+        id: quickBar
+        objectName: "nugcsQuickBar"
+        anchors.top: toolbar.bottom
+        width: parent.width
+        height: Math.max(34, ScreenTools.defaultFontPixelHeight * 2.4)
+        color: "#ed101c30"
+        visible: toolbar.visible && !_root._is3DMode
+        readonly property var vehicle: _root._activeVehicle
+        readonly property var settings: QGroundControl.settingsManager.flightModeSettings
+        readonly property string hiddenKey: !vehicle ? "" : (vehicle.apmFirmware ? "apmHiddenFlightModes" : vehicle.px4Firmware ? "px4HiddenFlightModes" : "") + vehicle.vehicleClassInternalName()
+        readonly property var hiddenModes: hiddenKey && settings.hasOwnProperty(hiddenKey) ? String(settings[hiddenKey].value).split(",") : []
+        readonly property bool linked: !!vehicle && !vehicle.vehicleLinkManager.communicationLost
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: 3
+            spacing: 5
+            QGCButton {
+                objectName: "nugcsCapture"
+                text: QGroundControl.videoManager.isUvc ? qsTr("USB active") : qsTr("Video / USB")
+                Layout.fillHeight: true
+                onClicked: capturePopup.open()
+            }
+            QGCButton {
+                text: _root.showOverlay ? qsTr("HUD on") : qsTr("HUD off")
+                Layout.fillHeight: true
+                onClicked: {
+                    _root.showOverlay = !_root.showOverlay
+                    QGroundControl.saveBoolGlobalSetting("NuGCSVideoHUD", _root.showOverlay)
+                }
+            }
+            Text {
+                visible: !quickBar.linked && quickBar.width > 440
+                color: "#c3d5eb"
+                text: quickBar.vehicle ? qsTr("Link lost") : qsTr("Connect for flight modes")
+                font.pixelSize: ScreenTools.defaultFontPixelHeight * 0.8
+            }
+            Flickable {
+                id: modeList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumWidth: 0
+                contentWidth: modeRow.width
+                contentHeight: height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                QC.ScrollBar.horizontal: QC.ScrollBar { height: 5 }
+                WheelHandler {
+                    target: null
+                    onWheel: event => {
+                        const list = modeList
+                        const delta = event.angleDelta.x || event.angleDelta.y
+                        list.contentX = Math.max(0, Math.min(list.contentWidth - list.width, list.contentX - delta))
+                        event.accepted = true
+                    }
+                }
+                Row {
+                    id: modeRow
+                    height: parent.height
+                    spacing: 4
+                    Repeater {
+                        model: quickBar.linked && quickBar.vehicle.flightModeSetAvailable ? quickBar.vehicle.flightModes : []
+                        QGCDelayButton {
+                            required property string modelData
+                            property var pressedVehicle: null
+                            height: modeRow.height
+                            visible: quickBar.hiddenModes.indexOf(modelData) < 0
+                            text: modelData
+                            primary: !!quickBar.vehicle && quickBar.vehicle.flightMode === modelData
+                            delay: quickBar.settings.requireModeChangeConfirmation.rawValue ? defaultDelay : 0
+                            onPressed: pressedVehicle = quickBar.vehicle
+                            onClicked: {
+                                if (delay === 0) {
+                                    _showHelp = false
+                                    requestMode()
+                                }
+                                checked = false
+                            }
+                            onActivated: if (delay > 0) requestMode()
+                            function requestMode() {
+                                const v = quickBar.vehicle
+                                if (quickBar.linked && v === pressedVehicle && v.flightModeSetAvailable &&
+                                    v.flightMode !== modelData && v.flightModes.indexOf(modelData) >= 0)
+                                    v.flightMode = modelData
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    QC.Popup {
+        id: capturePopup
+        x: 6
+        y: quickBar.y + quickBar.height + 3
+        width: Math.min(_root.width - 12, ScreenTools.defaultFontPixelWidth * 46)
+        padding: 14
+        readonly property var video: QGroundControl.settingsManager.videoSettings
+        readonly property var manager: QGroundControl.videoManager
+        background: Rectangle { color: "#142339"; radius: 8; border.color: "#446283" }
+        contentItem: ColumnLayout {
+            spacing: 9
+            Text { text: qsTr("Video source"); color: "white"; font.bold: true }
+            FactComboBox {
+                Layout.fillWidth: true
+                fact: capturePopup.video.videoSource
+                enabled: !capturePopup.manager.autoStreamConfigured && !capturePopup.manager.recording
+                indexModel: false
+            }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: "#c3d5eb"
+                text: capturePopup.manager.recording ? qsTr("Stop recording before changing sources.") :
+                      capturePopup.manager.autoStreamConfigured ? qsTr("Source managed by the connected vehicle.") :
+                      capturePopup.manager.isUvc ? qsTr("USB camera format") :
+                      capturePopup.manager.hasUvcCamera ? qsTr("Select the capture device by name in the source list.") :
+                      qsTr("Connect a USB capture device. The source list updates automatically.")
+            }
+            FactComboBox {
+                Layout.fillWidth: true
+                visible: capturePopup.manager.isUvc
+                enabled: !capturePopup.manager.recording
+                fact: capturePopup.video.uvcCameraFormat
+                indexModel: false
+            }
+            QGCButton { text: qsTr("Done"); Layout.alignment: Qt.AlignRight; onClicked: capturePopup.close() }
         }
     }
 

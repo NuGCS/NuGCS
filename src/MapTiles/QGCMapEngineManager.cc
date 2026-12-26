@@ -568,7 +568,7 @@ void QGCMapEngineManager::_importLeftOutTiles(quint64 count, const QStringList& 
         parts.append(tr("Elevation tile sets left out: %1.").arg(setNames.join(QStringLiteral(", "))));
     }
     parts.append(
-        tr("QGroundControl could not confirm that their terrain is of the current data version, so it "
+        tr("NusantaraGCS could not confirm that their terrain is of the current data version, so it "
            "could hold errors that have since been corrected. Download the terrain of those areas again."));
     qgcApp()->showAppMessage(parts.join(QStringLiteral(" ")), tr("Terrain Not Imported"));
 }

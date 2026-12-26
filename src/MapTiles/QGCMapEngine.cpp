@@ -256,7 +256,7 @@ void QGCMapEngine::_retiredTileSetsDeleted(const QStringList& names)
     // The only provider that had offline tile sets and was removed is the earlier source of
     // terrain elevation
     qgcApp()->showAppMessage(
-        tr("QGroundControl now takes terrain elevation from its own terrain tiles. These offline elevation "
+        tr("NusantaraGCS now takes terrain elevation from its own terrain tiles. These offline elevation "
            "tile sets hold data of the earlier source, which is no longer used, and were removed: %1.\n\n"
            "Create them again to have terrain elevation without an internet connection.")
             .arg(names.join(QStringLiteral(", "))),

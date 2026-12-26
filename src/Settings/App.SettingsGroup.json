@@ -9,7 +9,7 @@
             "type": "uint32",
             "enumStrings": "No preference,ArduPilot,PX4 Pro,Betaflight",
             "enumValues": "0,3,12,22",
-            "default": 0,
+            "default": 3,
             "label": "Preferred Firmware",
             "keywords": "firmware,ardupilot,px4,betaflight"
         },
@@ -20,7 +20,7 @@
             "type": "uint32",
             "enumStrings": "No preference,Fixed Wing,Multi-Rotor,VTOL,Rover,Sub",
             "enumValues": "0,1,2,20,10,12",
-            "default": 0,
+            "default": 1,
             "label": "Preferred Vehicle",
             "keywords": "vehicle,multirotor,fixed wing,vtol,rover,sub"
         },
@@ -30,7 +30,7 @@
             "type": "uint32",
             "enumStrings": "ArduPilot,PX4 Pro,Betaflight,MAVLink",
             "enumValues": "3,12,22,0",
-            "default": 12,
+            "default": 3,
             "label": "Offline editing firmware class"
         },
         {
@@ -39,7 +39,7 @@
             "type": "uint32",
             "enumStrings": "Fixed Wing,Multi-Rotor,VTOL,Rover,Sub,Unknown",
             "enumValues": "1,2,20,10,12,0",
-            "default": 2,
+            "default": 1,
             "label": "Offline editing vehicle class"
         },
         {
@@ -343,7 +343,7 @@
             "name": "qLocaleLanguage",
             "shortDesc": "Determines the language used for the application interface. Requires restart.",
             "type": "uint32",
-            "default": 0,
+            "default": 75,
             "qgcRebootRequired": true,
             "comment": "QLocale::Language id. Fact enum metadata is setup in AppSettings code. QGC reboot required in order to load new json translations into FactMetaData.",
             "label": "Language",

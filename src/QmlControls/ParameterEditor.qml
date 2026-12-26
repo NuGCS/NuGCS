@@ -195,7 +195,7 @@ Item {
             controller.showFavoritesOnly = (currentIndex === 2)
         }
 
-        QGCGroupBoxTab { title: qsTr("Full List") }
+        QGCGroupBoxTab { title: qsTr("Full tree") }
         QGCGroupBoxTab { title: qsTr("Modified") }
         QGCGroupBoxTab { title: qsTr("Favorites") }
 
@@ -206,7 +206,7 @@ Item {
             /// Group buttons
             QGCFlickable {
                 id :                groupScroll
-                width:              ScreenTools.defaultFontPixelWidth * 25
+                width:              Math.min(parent.width * 0.28, ScreenTools.defaultFontPixelWidth * 23)
                 anchors.top:        parent.top
                 anchors.bottom:     parent.bottom
                 clip:               true
@@ -247,7 +247,8 @@ Item {
                                 model: categoryHeader.checked ? object.groups : 0
 
                                 QGCButton {
-                                    width:          ScreenTools.defaultFontPixelWidth * 25
+                                    width:          groupScroll.width - 12
+                                    x:              12
                                     text:           object.name
                                     height:         _rowHeight
                                     checked:        object == controller.currentGroup
@@ -284,7 +285,7 @@ Item {
                         anchors.left:           parent.left
                         anchors.leftMargin:     ScreenTools.defaultFontPixelWidth / 2
                         anchors.verticalCenter: parent.verticalCenter
-                        text:                   display
+                        text:                   column === 3 ? qsTr("Description and range") : column === 2 ? qsTr("Value / Edit") : display
                         font.bold:              true
                     }
 
@@ -333,7 +334,17 @@ Item {
                 columnSpacing:      0
                 rowSpacing:         0
                 model:              controller.parameters
-                contentWidth:       width
+                ScrollBar.horizontal: ScrollBar { }
+                ScrollBar.vertical: ScrollBar { }
+                columnWidthProvider: function(col) {
+                    const u = ScreenTools.defaultFontPixelWidth
+                    const fav = Math.max(4 * u, ScreenTools.implicitCheckBoxHeight + u)
+                    if (col === 0) return fav
+                    if (col === 1) return 21 * u
+                    if (col === 2) return 15 * u
+                    return Math.max(31 * u, width - fav - 40 * u)
+                }
+                onWidthChanged: forceLayoutTimer.restart()
                 clip:               true
 
                 // Qt is supposed to adjust column widths automatically when larger widths come into view.
@@ -356,7 +367,19 @@ Item {
                                                  : column === 1 ? nameRow.implicitWidth + ScreenTools.defaultFontPixelWidth
                                                  : column === 2 ? ScreenTools.defaultFontPixelWidth * 16
                                                                 : label.contentWidth + ScreenTools.defaultFontPixelWidth
-                    implicitHeight: label.contentHeight + ScreenTools.defaultFontPixelHeight * 0.5
+                    id: cell
+                    implicitHeight: ScreenTools.defaultFontPixelHeight * 3.4
+                    readonly property string rangeInfo: {
+                        if (column !== 3 || !fact) return ""
+                        const lo = Number.isFinite(fact.userMin)
+                        const hi = Number.isFinite(fact.userMax)
+                        const min = lo || hi ? (lo ? fact.userMinString : "") : (fact.minIsDefaultForType ? "" : fact.minString)
+                        const max = lo || hi ? (hi ? fact.userMaxString : "") : (fact.maxIsDefaultForType ? "" : fact.maxString)
+                        const span = min && max ? min + " … " + max : min ? "≥ " + min : max ? "≤ " + max : ""
+                        const range = span ? (lo || hi ? qsTr("Recommended ") : qsTr("Limits ")) + span + " " + fact.units :
+                            fact.enumStrings.length ? qsTr("Choices: ") + fact.enumStrings.join(", ") : qsTr("Range unavailable")
+                        return range + (fact.defaultValueAvailable ? qsTr("   ·   Default ") + fact.defaultValueString : "")
+                    }
                     color:          row % 2 === 0 ? "transparent" : qgcPal.windowCard
                     clip:           true
 
@@ -418,14 +441,48 @@ Item {
                         }
                     }
 
+                    Rectangle {
+                        visible: column === 2 && !fact.readOnly
+                        anchors.fill: parent
+                        anchors.margins: 5
+                        radius: 4
+                        color: qgcPal.window
+                        border.color: qgcPal.borderSubtle
+                    }
+                    Column {
+                        visible: column === 3
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8
+                        anchors.right: parent.right
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        QGCLabel {
+                            width: parent.width
+                            text: column === 3 ? (fact.shortDescription || display || fact.longDescription || fact.name) : ""
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                        }
+                        QGCLabel {
+                            width: parent.width
+                            text: cell.rangeInfo
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                            font.pointSize: ScreenTools.smallFontPointSize
+                            opacity: 0.8
+                        }
+                    }
+
                     QGCLabel {
                         id:                 label
-                        visible:            column !== 0 && column !== 1
+                        visible:            column === 2
                         anchors.left:       parent.left
-                        anchors.leftMargin: ScreenTools.defaultFontPixelWidth / 2
+                        anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        width:              column == 2 ? ScreenTools.defaultFontPixelWidth * 15 : implicitWidth
-                        text:               column == 2 ? col1String() : display
+                        width:              Math.max(1, parent.width - 20)
+                        text:               column == 2 ? col1String() : ""
                         color:              column == 2 && fact.defaultValueAvailable && !fact.valueEqualsDefault ? qgcPal.modifiedParamValue : qgcPal.textPrimary
                         font.bold:          column == 2 && fact.defaultValueAvailable && !fact.valueEqualsDefault
                         maximumLineCount:   1
@@ -445,6 +502,11 @@ Item {
                     QGCMouseArea {
                         anchors.fill: parent
                         visible:      column !== 0
+                        hoverEnabled: true
+                        ToolTip.visible: containsMouse && column !== 0
+                        ToolTip.delay: 600
+                        ToolTip.text: column === 3 ? (fact.longDescription || fact.shortDescription) + "\n" + cell.rangeInfo :
+                                      fact.readOnly ? qsTr("Read only") : qsTr("Edit ") + fact.name
                         onClicked: mouse => {
                             _editorDialogFact = fact
                             editorDialogFactory.open()

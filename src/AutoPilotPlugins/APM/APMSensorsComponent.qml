@@ -10,6 +10,9 @@ import QGroundControl.Controls
 
 SetupPage {
     id:             sensorsPage
+    property bool quickCalibration: false
+    pageName: quickCalibration ? qsTr("Sensor Calibration") : (vehicleComponent ? vehicleComponent.name : "")
+    pageDescription: quickCalibration ? qsTr("Keep the aircraft disarmed and motionless. For leveling, support it in its normal level-flight attitude.") : (vehicleComponent ? vehicleComponent.description : "")
     pageComponent:  sensorsPageComponent
 
     Component {
@@ -18,6 +21,30 @@ SetupPage {
         Item {
             width:  availableWidth
             height: availableHeight
+
+            property var calibrationVehicle: null
+            Component.onCompleted: calibrationVehicle = globals.activeVehicle
+            readonly property bool quickReady: !!calibrationVehicle && calibrationVehicle === globals.activeVehicle &&
+                                              calibrationVehicle.apmFirmware && !calibrationVehicle.armed &&
+                                              !calibrationVehicle.underway && !calibrationVehicle.vehicleLinkManager.communicationLost &&
+                                              !controller.calibrationActive
+
+            function confirmQuick(level) {
+                if (!quickReady) return
+                const title = level ? qsTr("Level Accelerometer") : qsTr("Recalibrate Gyro")
+                if (level && controller.accelSetupNeeded) {
+                    QGroundControl.showMessageDialog(sensorsPage, title, qsTr("Complete the six-position accelerometer calibration in Sensors first."))
+                    return
+                }
+                const instructions = level
+                    ? qsTr("Support the aircraft in its level-flight attitude with wings level. This sets the horizon trim only. Keep it still until completion.")
+                    : qsTr("Keep the aircraft completely stationary until the gyro calibration finishes.")
+                QGroundControl.showMessageDialog(sensorsPage, title, instructions, Dialog.Cancel | Dialog.Ok, function() {
+                    if (!quickReady || (level && controller.accelSetupNeeded)) return
+                    if (level) controller.levelHorizon()
+                    else controller.calibrateGyro()
+                })
+            }
 
             // Help text which is shown both in the status text area prior to pressing a cal button and in the
             // pre-calibration dialog.
@@ -31,7 +58,7 @@ SetupPage {
             readonly property string accelHelp:     qsTr("For Accelerometer calibration you will need to place your vehicle on all six sides on a perfectly level surface and hold it still in each orientation for a few seconds.")
             readonly property string levelHelp:     qsTr("To level the horizon you need to place the vehicle in its level flight position and press OK.")
 
-            readonly property string statusTextAreaDefaultText: qsTr("Start the individual calibration steps by clicking one of the buttons to the left.")
+            readonly property string statusTextAreaDefaultText: sensorsPage.quickCalibration ? qsTr("Recalibrate the gyro while stationary, or set the accelerometer level reference. Wait for confirmation before moving the aircraft.") : qsTr("Start the individual calibration steps by clicking one of the buttons to the left.")
 
             // Used to pass help text to the preCalibrationDialog dialog
             property string preCalibrationDialogHelp
@@ -57,7 +84,7 @@ SetupPage {
             readonly property int _calTypeCompass:  1   ///< Calibrate compass
             readonly property int _calTypeAccel:    2   ///< Calibrate accel
             readonly property int _calTypeSet:      3   ///< Set orientations only
-            readonly property int _buttonWidth:     ScreenTools.defaultFontPixelWidth * 15
+            readonly property int _buttonWidth:     ScreenTools.defaultFontPixelWidth * (sensorsPage.quickCalibration ? 23 : 15)
 
             property bool   _orientationsDialogShowCompass: true
             property string _orientationDialogHelp:         orientationHelpSet
@@ -684,7 +711,26 @@ SetupPage {
                     spacing:            _margins
                     Layout.alignment:   Qt.AlignLeft | Qt.AlignTop
 
+                    QGCButton {
+                        objectName: "quickSensors_gyro"
+                        width: _buttonWidth
+                        visible: sensorsPage.quickCalibration
+                        enabled: quickReady
+                        text: qsTr("Recalibrate Gyro")
+                        onClicked: confirmQuick(false)
+                    }
+
+                    QGCButton {
+                        objectName: "quickSensors_level"
+                        width: _buttonWidth
+                        visible: sensorsPage.quickCalibration
+                        enabled: quickReady
+                        text: qsTr("Level Accelerometer")
+                        onClicked: confirmQuick(true)
+                    }
+
                     IndicatorButton {
+                        visible: !sensorsPage.quickCalibration
                         objectName:     "sensorsSetup_calibrateAccel"
                         width:          _buttonWidth
                         text:           qsTr("Accelerometer")
@@ -697,6 +743,7 @@ SetupPage {
                     }
 
                     IndicatorButton {
+                        visible: !sensorsPage.quickCalibration
                         objectName:     "sensorsSetup_calibrateCompass"
                         width:          _buttonWidth
                         text:           qsTr("Compass")
@@ -712,6 +759,7 @@ SetupPage {
                     }
 
                     QGCButton {
+                        visible: !sensorsPage.quickCalibration
                         width:  _buttonWidth
                         text:   _levelHorizonText
 
@@ -732,7 +780,7 @@ SetupPage {
                     QGCButton {
                         width:      _buttonWidth
                         text:       qsTr("Gyro")
-                        visible:    globals.activeVehicle && (globals.activeVehicle.multiRotor | globals.activeVehicle.rover | globals.activeVehicle.sub)
+                        visible: !sensorsPage.quickCalibration && (globals.activeVehicle && (globals.activeVehicle.multiRotor | globals.activeVehicle.rover | globals.activeVehicle.sub))
                         onClicked:  QGroundControl.showMessageDialog(sensorsPage, qsTr("Calibrate Gyro"),
                                                                  qsTr("For Gyroscope calibration you will need to place your vehicle on a surface and leave it still.\n\nClick Ok to start calibration."),
                                                                  Dialog.Cancel | Dialog.Ok,
@@ -740,6 +788,7 @@ SetupPage {
                     }
 
                     QGCButton {
+                        visible: !sensorsPage.quickCalibration
                         width:      _buttonWidth
                         text:       _calibratePressureText
                         onClicked:  QGroundControl.showMessageDialog(sensorsPage, _calibratePressureText,
@@ -755,11 +804,12 @@ SetupPage {
                     QGCButton {
                         width:      _buttonWidth
                         text:       qsTr("CompassMot")
-                        visible:    globals.activeVehicle ? globals.activeVehicle.supports.motorInterference : false
+                        visible: !sensorsPage.quickCalibration && (globals.activeVehicle ? globals.activeVehicle.supports.motorInterference : false)
                         onClicked:  compassMotDialogFactory.open()
                     }
 
                     QGCButton {
+                        visible: !sensorsPage.quickCalibration
                         width:      _buttonWidth
                         text:       qsTr("Sensor Settings")
                         onClicked:  showOrientationsDialog(_calTypeSet)
@@ -777,6 +827,7 @@ SetupPage {
                         id:         nextButton
                         objectName: "sensorsSetup_nextButton"
                         width:      _buttonWidth
+                        visible:    !sensorsPage.quickCalibration
                         text:       qsTr("Next")
                         enabled:    false
                         onClicked:  controller.nextClicked()
@@ -785,6 +836,7 @@ SetupPage {
                     QGCButton {
                         id:             cancelButton
                         objectName:     "sensorsSetup_cancelButton"
+                        visible:    !sensorsPage.quickCalibration || enabled
                         width:          _buttonWidth
                         text:           qsTr("Cancel")
                         enabled:        false

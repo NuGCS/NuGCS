@@ -376,7 +376,7 @@ void LogManager::setLogDirectory(const QString& path)
     }
 
     const QDir dir(path);
-    _fileWriter->setFilePath(dir.absoluteFilePath(QStringLiteral("AppLog.log")));
+    _fileWriter->setFilePath(dir.absoluteFilePath(QStringLiteral("AppLog.txt")));
 }
 
 void LogManager::_rotateLogs()

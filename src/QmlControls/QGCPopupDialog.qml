@@ -42,6 +42,7 @@ Popup {
 
     default property alias dialogContent: dialogContentParent.data
 
+    property bool preferLowerPosition: false
     property string title
     property var    buttons:                Dialog.Ok
     property alias  acceptButtonEnabled:    acceptButton.enabled
@@ -217,6 +218,10 @@ Popup {
     ColumnLayout {
         id:                 mainLayout
         anchors.centerIn:   parent
+        // Keep room for the card border and bottom margin on short screens.
+        anchors.verticalCenterOffset: root.preferLowerPosition
+            ? Math.max(0, Math.min(parent.height / 6, (parent.height - height) / 2 - 2 * root._contentMargin))
+            : 0
         x:                  _contentMargin
         y:                  _contentMargin
         spacing:            _contentMargin

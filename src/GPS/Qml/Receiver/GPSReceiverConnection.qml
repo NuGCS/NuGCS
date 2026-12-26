@@ -58,7 +58,7 @@ ColumnLayout {
         shown: root._tcp
         note: root.passive
               ? qsTr("Connect to a receiver or a serial-to-TCP bridge already running at the receiver's baud rate.")
-              : qsTr("Connect to a receiver's TCP port or a serial-to-TCP bridge. A bridge must already run the receiver link at 115200 baud; QGroundControl cannot change a bridge's rate.")
+              : qsTr("Connect to a receiver's TCP port or a serial-to-TCP bridge. A bridge must already run the receiver link at 115200 baud; NusantaraGCS cannot change a bridge's rate.")
     }
 
     GPSFactTextField {

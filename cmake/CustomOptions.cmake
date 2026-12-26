@@ -18,7 +18,7 @@ set(QGC_CUSTOM_DIR
 # ============================================================================
 
 set(QGC_APP_NAME
-    "QGroundControl"
+    "NusantaraGCS"
     CACHE STRING "Application name"
 )
 string(TIMESTAMP _copyright_year "%Y")
@@ -31,7 +31,7 @@ set(QGC_APP_DESCRIPTION
     CACHE STRING "Application description"
 )
 set(QGC_ORG_NAME
-    "QGroundControl"
+    "NusantaraGCS"
     CACHE STRING "Organization name"
 )
 set(QGC_ORG_DOMAIN

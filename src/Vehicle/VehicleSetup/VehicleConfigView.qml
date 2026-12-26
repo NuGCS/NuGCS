@@ -233,6 +233,32 @@ Rectangle {
         }
     }
 
+    readonly property int quickSensorIndex: {
+        if (!_activeVehicle || !_fullParameterVehicleAvailable || !_activeVehicle.apmFirmware || !_activeVehicle.autopilotPlugin) return -1
+        const components = _activeVehicle.autopilotPlugin.vehicleComponents
+        for (let i = 0; i < components.length; ++i) {
+            if (components[i].setupSource.toString().endsWith("/APMSensorsComponent.qml")) return i
+        }
+        return -1
+    }
+
+    function openQuickCalibration() {
+        const index = quickSensorIndex
+        if (index < 0 || _selectedSpecial === "quickSensors" || !mainWindow.allowViewSwitch()) return
+        const sensor = _activeVehicle.autopilotPlugin.vehicleComponents[index]
+        const prerequisite = _activeVehicle.autopilotPlugin.prerequisiteSetup(sensor)
+        _selectedComponentIndex = -1
+        _selectedSectionIndex = -1
+        _showingPrereqMessage = prerequisite !== ""
+        _selectedSpecial = _showingPrereqMessage ? "" : "quickSensors"
+        if (_showingPrereqMessage) {
+            _messagePanelText = qsTr("%1 setup must be completed prior to %2 setup.").arg(prerequisite).arg(sensor.name)
+            panelLoader.setSourceComponent(messagePanelComponent)
+            return
+        }
+        panelLoader.setSource(sensor.setupSource, sensor)
+    }
+
     function showParametersPanel() {
         showPanel("parameters", "qrc:/qml/QGroundControl/VehicleSetup/SetupParameterEditor.qml")
     }
@@ -273,6 +299,9 @@ Rectangle {
     Connections {
         target: panelLoader
         function onLoaded() {
+            if (vehicleConfigView._selectedSpecial === "quickSensors" && panelLoader.item) {
+                panelLoader.item.quickCalibration = true
+            }
             if (panelLoader.item && typeof panelLoader.item.sectionIdFilter !== "undefined") {
                 panelLoader.item.sectionIdFilter = _sectionId(_selectedComponentIndex, _selectedSectionIndex)
             }
@@ -427,6 +456,19 @@ Rectangle {
                     visible:            vehicleConfigView._searchQuery.trim() === ""
 
                     onClicked: showSummaryPanel()
+                }
+
+                ConfigButton {
+                    objectName: "vehicleConfig_quickSensors"
+                    text: qsTr("Sensor Calibration")
+                    icon.source: "/qmlimages/SensorsComponentIcon.png"
+                    Layout.fillWidth: true
+                    checked: vehicleConfigView._selectedSpecial === "quickSensors"
+                    visible: vehicleConfigView.quickSensorIndex >= 0 &&
+                             (text + " " + qsTr("Gyro Accelerometer Level Horizon")).toLowerCase().includes(vehicleConfigView._searchQuery.trim().toLowerCase())
+                    enabled: visible && !!vehicleConfigView._activeVehicle && !vehicleConfigView._vehicleArmed && !vehicleConfigView._activeVehicle.underway &&
+                             !vehicleConfigView._activeVehicle.vehicleLinkManager.communicationLost
+                    onClicked: vehicleConfigView.openQuickCalibration()
                 }
 
                 // When the component group is empty only this divider shows, not the second one
